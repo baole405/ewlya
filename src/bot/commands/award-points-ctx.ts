@@ -51,7 +51,7 @@ export async function execute(interaction: MessageContextMenuCommandInteraction)
 
     // 5. Season Validation (Auto-find based on message date)
     const msgDate = message.createdAt;
-    const targetSeason = await prisma.season.findFirst({
+    let targetSeason = await prisma.season.findFirst({
       where: {
         startDate: { lte: msgDate },
         OR: [
@@ -61,6 +61,20 @@ export async function execute(interaction: MessageContextMenuCommandInteraction)
       },
       orderBy: { startDate: 'desc' }
     });
+
+    // Fallback: If message date is in the same month/year as active season
+    if (!targetSeason) {
+      const activeSeason = await prisma.season.findFirst({
+        where: { isActive: true },
+        orderBy: { startDate: 'desc' }
+      });
+      if (activeSeason) {
+        const seasonStart = new Date(activeSeason.startDate);
+        if (msgDate.getFullYear() === seasonStart.getFullYear() && msgDate.getMonth() === seasonStart.getMonth()) {
+          targetSeason = activeSeason;
+        }
+      }
+    }
 
     if (!targetSeason) {
       const monthName = msgDate.toLocaleString('en-US', { month: 'long' });

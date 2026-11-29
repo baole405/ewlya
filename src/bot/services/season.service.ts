@@ -18,12 +18,14 @@ export class SeasonService {
     const month = String(now.getMonth() + 1).padStart(2, '0');
     const year = now.getFullYear();
     const seasonName = `Season ${month}/${year}`;
+    // Start from the beginning of the current month (UTC) so all messages this month are eligible
+    const monthStartDate = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), 1, 0, 0, 0));
 
     try {
       const newSeason = await prisma.season.create({
         data: {
           name: seasonName,
-          startDate: now,
+          startDate: monthStartDate,
           isActive: true,
         },
       });
