@@ -156,6 +156,9 @@ export async function execute(interaction: Interaction) {
       if (customId === 'pcfg_close') {
         return await PointConfigPanelService.handleClose(interaction);
       }
+      if (customId === 'pcfg_done') {
+        return await PointConfigPanelService.handleDone(interaction);
+      }
       if (customId.startsWith('pcfg_reset_')) {
         return await PointConfigPanelService.handleReset(interaction);
       }

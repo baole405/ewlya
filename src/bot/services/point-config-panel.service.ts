@@ -136,4 +136,15 @@ export class PointConfigPanelService {
       await interaction.update({ content: '⚙️ Configuration panel closed.', components: [], embeds: [] }).catch(() => null);
     }
   }
+
+  static async handleDone(interaction: ButtonInteraction) {
+    try {
+      if (!interaction.deferred && !interaction.replied) {
+        await interaction.deferUpdate();
+      }
+      await interaction.deleteReply();
+    } catch {
+      await interaction.update({ content: '✅ Point configuration saved!', components: [], embeds: [] }).catch(() => null);
+    }
+  }
 }

@@ -256,13 +256,18 @@ export function buildPanelComponents(selectedCat?: CategoryKey | null) {
 
     const row3 = new ActionRowBuilder<ButtonBuilder>().addComponents(
       new ButtonBuilder()
+        .setCustomId('pcfg_done')
+        .setLabel('Done')
+        .setStyle(ButtonStyle.Success)
+        .setEmoji('✅'),
+      new ButtonBuilder()
         .setCustomId(`pcfg_reset_cat_${selectedCat}`)
-        .setLabel(`Reset ${cat.label} to Default`)
+        .setLabel('Reset to Default')
         .setStyle(ButtonStyle.Secondary)
         .setEmoji('🔄'),
       new ButtonBuilder()
         .setCustomId('pcfg_close')
-        .setLabel('Close')
+        .setLabel('Cancel')
         .setStyle(ButtonStyle.Danger)
         .setEmoji('❌')
     );
@@ -271,13 +276,18 @@ export function buildPanelComponents(selectedCat?: CategoryKey | null) {
   } else {
     const row2 = new ActionRowBuilder<ButtonBuilder>().addComponents(
       new ButtonBuilder()
+        .setCustomId('pcfg_done')
+        .setLabel('Done')
+        .setStyle(ButtonStyle.Success)
+        .setEmoji('✅'),
+      new ButtonBuilder()
         .setCustomId('pcfg_reset_all')
         .setLabel('Reset ALL to Defaults')
         .setStyle(ButtonStyle.Secondary)
         .setEmoji('🔄'),
       new ButtonBuilder()
         .setCustomId('pcfg_close')
-        .setLabel('Close')
+        .setLabel('Cancel')
         .setStyle(ButtonStyle.Danger)
         .setEmoji('❌')
     );
