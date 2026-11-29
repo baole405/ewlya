@@ -206,13 +206,36 @@ export class PointWizardService {
    * Handles button interactions for quantity choices (calc_qtyapply_)
    */
   static async handleQuantityChoice(interaction: ButtonInteraction) {
-    const parts = interaction.customId.split('_');
-    // Format: calc_qtyapply_[mode]_[catKey]_[optId]_[targetMemberId]_[originalMessageId]
-    const mode = parts[2]; // 'all', '1', or 'custom'
-    const catKey = parts[3] as CategoryKey;
-    const optId = parts[4];
-    const targetMemberId = parts[5];
-    const originalMessageId = parts[6] || '';
+    let mode = '1';
+    let catKey: CategoryKey = 'CRESTS';
+    let optId = '';
+    let targetMemberId = '';
+    let originalMessageId = '';
+
+    if (interaction.customId.includes(':')) {
+      // New format: calc_qtyapply:[mode]:[catKey]:[optId]:[targetMemberId]:[originalMessageId]
+      const parts = interaction.customId.split(':');
+      mode = parts[1] || '1';
+      catKey = parts[2] as CategoryKey;
+      optId = parts[3] || '';
+      targetMemberId = parts[4] || '';
+      originalMessageId = parts[5] || '';
+    } else {
+      // Legacy underscore format fallback: calc_qtyapply_[mode]_[catKey]_[optId]_[targetMemberId]_[originalMessageId]
+      const parts = interaction.customId.split('_');
+      originalMessageId = parts.pop() || '';
+      targetMemberId = parts.pop() || '';
+      mode = parts[2] || '1';
+      const remainder = parts.slice(3).join('_');
+      const matchedCat = (Object.keys(POINT_CONFIG) as CategoryKey[]).find(k => remainder.startsWith(k));
+      if (matchedCat) {
+        catKey = matchedCat;
+        optId = remainder.slice(matchedCat.length + 1);
+      } else {
+        catKey = (parts[3] || 'CRESTS') as CategoryKey;
+        optId = parts.slice(4).join('_');
+      }
+    }
 
     const existingContent = interaction.message.content;
     const rawTotalImages = extractTotalImages(existingContent);
@@ -227,7 +250,7 @@ export class PointWizardService {
 
     if (mode === 'custom') {
       const modal = new ModalBuilder()
-        .setCustomId(`calc_qty_modal_${catKey}_${optId}_${targetMemberId}_${originalMessageId}`)
+        .setCustomId(`calc_qty_modal:${catKey}:${optId}:${targetMemberId}:${originalMessageId}`)
         .setTitle('Enter Image Quantity');
 
       const qtyInput = new TextInputBuilder()
@@ -253,11 +276,32 @@ export class PointWizardService {
    * Handles Modal submit for Custom Quantity (calc_qty_modal_)
    */
   static async handleQuantityModalSubmit(interaction: ModalSubmitInteraction) {
-    const parts = interaction.customId.split('_');
-    const catKey = parts[3] as CategoryKey;
-    const optId = parts[4];
-    const targetMemberId = parts[5];
-    const originalMessageId = parts[6] || '';
+    let catKey: CategoryKey = 'CRESTS';
+    let optId = '';
+    let targetMemberId = '';
+    let originalMessageId = '';
+
+    if (interaction.customId.includes(':')) {
+      // New format: calc_qty_modal:[catKey]:[optId]:[targetMemberId]:[originalMessageId]
+      const parts = interaction.customId.split(':');
+      catKey = parts[1] as CategoryKey;
+      optId = parts[2] || '';
+      targetMemberId = parts[3] || '';
+      originalMessageId = parts[4] || '';
+    } else {
+      const parts = interaction.customId.split('_');
+      originalMessageId = parts.pop() || '';
+      targetMemberId = parts.pop() || '';
+      const remainder = parts.slice(3).join('_');
+      const matchedCat = (Object.keys(POINT_CONFIG) as CategoryKey[]).find(k => remainder.startsWith(k));
+      if (matchedCat) {
+        catKey = matchedCat;
+        optId = remainder.slice(matchedCat.length + 1);
+      } else {
+        catKey = (parts[3] || 'CRESTS') as CategoryKey;
+        optId = parts.slice(4).join('_');
+      }
+    }
 
     const qtyStr = interaction.fields.getTextInputValue('qty_input').trim();
     const count = parseInt(qtyStr, 10);
@@ -400,15 +444,15 @@ export class PointWizardService {
     if (remainingImages > 1) {
       const row1 = new ActionRowBuilder<ButtonBuilder>().addComponents(
         new ButtonBuilder()
-          .setCustomId(`calc_qtyapply_all_${catKey}_${optionId}_${targetMemberId}_${originalMessageId}`)
+          .setCustomId(`calc_qtyapply:all:${catKey}:${optionId}:${targetMemberId}:${originalMessageId}`)
           .setLabel(`All (${remainingImages}x) (+${pointsToAdd * remainingImages} pts)`)
           .setStyle(ButtonStyle.Success),
         new ButtonBuilder()
-          .setCustomId(`calc_qtyapply_custom_${catKey}_${optionId}_${targetMemberId}_${originalMessageId}`)
+          .setCustomId(`calc_qtyapply:custom:${catKey}:${optionId}:${targetMemberId}:${originalMessageId}`)
           .setLabel('Custom Qty')
           .setStyle(ButtonStyle.Primary),
         new ButtonBuilder()
-          .setCustomId(`calc_qtyapply_1_${catKey}_${optionId}_${targetMemberId}_${originalMessageId}`)
+          .setCustomId(`calc_qtyapply:1:${catKey}:${optionId}:${targetMemberId}:${originalMessageId}`)
           .setLabel(`Single (1x) (+${pointsToAdd} pts)`)
           .setStyle(ButtonStyle.Secondary),
       );
@@ -500,8 +544,8 @@ export class PointWizardService {
 
     await interaction.deferUpdate();
     const parts = interaction.customId.split('_');
-    const targetMemberId = parts[3];
-    const originalMessageId = parts[4] || '';
+    const originalMessageId = parts.pop() || '';
+    const targetMemberId = parts.pop() || '';
 
     try {
       const member = await prisma.member.findUnique({ where: { id: targetMemberId } });
@@ -611,9 +655,9 @@ export class PointWizardService {
 
   static async handleCancel(interaction: ButtonInteraction) {
     const parts = interaction.customId.split('_');
-    const messageId = parts[2];
+    const messageId = parts.length > 2 ? parts[2] : (parts.length === 2 ? parts[1] : '');
 
-    if (messageId && interaction.channel) {
+    if (messageId && messageId !== 'cancel' && interaction.channel) {
       const originalMsg = await interaction.channel.messages.fetch(messageId).catch(() => null);
       if (originalMsg) {
         const abacus = originalMsg.reactions.cache.find(r => r.emoji.name === '🧮' || r.emoji.name === '🔢');
@@ -621,13 +665,28 @@ export class PointWizardService {
       }
     }
 
-    return interaction.message.delete().catch(() => null);
+    try {
+      if (!interaction.deferred && !interaction.replied) {
+        await interaction.deferUpdate();
+      }
+      await interaction.deleteReply();
+    } catch {
+      try {
+        if (!interaction.replied && !interaction.deferred) {
+          await interaction.update({ content: '❌ Cancelled.', components: [] });
+        } else {
+          await interaction.editReply({ content: '❌ Cancelled.', components: [] });
+        }
+      } catch {
+        await interaction.message.delete().catch(() => null);
+      }
+    }
   }
 
   static async handleEditList(interaction: ButtonInteraction) {
     const parts = interaction.customId.split('_');
-    const targetMemberId = parts[3];
-    const originalMessageId = parts[4];
+    const originalMessageId = parts.pop() || '';
+    const targetMemberId = parts.pop() || '';
 
     const cart = parseCartFromContent(interaction.message.content);
     if (cart.length === 0) return interaction.reply({ content: 'No items.', flags: [MessageFlags.Ephemeral] });
@@ -660,8 +719,8 @@ export class PointWizardService {
 
   static async handleSelectItemToEdit(interaction: StringSelectMenuInteraction) {
     const parts = interaction.customId.split('_');
-    const targetMemberId = parts[4];
-    const originalMessageId = parts[5];
+    const originalMessageId = parts.pop() || '';
+    const targetMemberId = parts.pop() || '';
     const indexToEdit = parseInt(interaction.values[0], 10);
 
     let pendingList = getPendingListFromContent(interaction.message.content);
@@ -678,8 +737,8 @@ export class PointWizardService {
     const pendingList = getPendingListFromContent(interaction.message.content);
 
     const parts = interaction.customId.split('_');
-    const targetMemberId = parts[4];
-    const originalMessageId = parts[5];
+    const originalMessageId = parts.pop() || '';
+    const targetMemberId = parts.pop() || '';
     const totalPoints = calcTotalFromList(pendingList);
 
     const reviewRow = new ActionRowBuilder<ButtonBuilder>().addComponents(

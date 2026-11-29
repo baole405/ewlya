@@ -146,7 +146,7 @@ export async function execute(interaction: Interaction) {
       if (customId.startsWith('calc_back_to_cart_')) {
         return await PointWizardService.handleBackToCart(interaction);
       }
-      if (customId.startsWith('calc_qtyapply_')) {
+      if (customId.startsWith('calc_qtyapply_') || customId.startsWith('calc_qtyapply:')) {
         return await PointWizardService.handleQuantityChoice(interaction);
       }
       if (customId.startsWith('calc_cancel')) {
@@ -1017,7 +1017,7 @@ export async function execute(interaction: Interaction) {
     if (customId.startsWith('calc_custom_modal_')) {
       return await PointWizardService.handleCustomModalSubmit(interaction);
     }
-    if (customId.startsWith('calc_qty_modal_')) {
+    if (customId.startsWith('calc_qty_modal_') || customId.startsWith('calc_qty_modal:')) {
       return await PointWizardService.handleQuantityModalSubmit(interaction);
     }
 
