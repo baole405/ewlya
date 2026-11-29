@@ -204,4 +204,11 @@ model MinesDropRecord {
   updatedAt DateTime       @updatedAt
 }
 
+model SystemSetting {
+  key       String   @id
+  value     Json
+  updatedBy String?
+  updatedAt DateTime @updatedAt
+}
+
 

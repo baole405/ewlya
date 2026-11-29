@@ -1,4 +1,17 @@
-export const POINT_CONFIG = {
+import { prisma } from '../../database/prisma';
+
+export interface PointOption {
+  id: string;
+  label: string;
+  points: number;
+}
+
+export interface PointCategory {
+  label: string;
+  options: PointOption[];
+}
+
+export const DEFAULT_POINT_CONFIG: Record<string, PointCategory> = {
   CRESTS: {
     label: '💎 Crests',
     options: [
@@ -85,9 +98,94 @@ export const POINT_CONFIG = {
   },
 };
 
-export type CategoryKey = keyof typeof POINT_CONFIG;
+export type CategoryKey = keyof typeof DEFAULT_POINT_CONFIG;
 
-export function getOptionById(categoryKey: CategoryKey, optionId: string) {
+// Deep copy of default config as mutable active config
+export const POINT_CONFIG: Record<string, PointCategory> = JSON.parse(JSON.stringify(DEFAULT_POINT_CONFIG));
+
+export async function initPointConfig(): Promise<void> {
+  try {
+    const setting = await prisma.systemSetting.findUnique({
+      where: { key: 'POINT_CONFIG' },
+    });
+    if (setting && setting.value && typeof setting.value === 'object') {
+      const savedConfig = setting.value as unknown as Record<string, PointCategory>;
+      for (const catKey of Object.keys(DEFAULT_POINT_CONFIG)) {
+        if (savedConfig[catKey]) {
+          POINT_CONFIG[catKey] = {
+            ...DEFAULT_POINT_CONFIG[catKey],
+            ...savedConfig[catKey],
+            options: DEFAULT_POINT_CONFIG[catKey].options.map((defOpt) => {
+              const savedOpt = savedConfig[catKey]?.options?.find((o) => o.id === defOpt.id);
+              return savedOpt ? { ...defOpt, points: Number(savedOpt.points) } : defOpt;
+            }),
+          };
+        }
+      }
+    }
+  } catch (err) {
+    console.warn('[PointCalculator] Failed to load point config from DB, using defaults:', err);
+  }
+}
+
+// Auto init lazily
+initPointConfig().catch(() => {});
+
+export function getOptionById(categoryKey: CategoryKey, optionId: string): PointOption | undefined {
   return POINT_CONFIG[categoryKey]?.options.find((o) => o.id === optionId);
 }
 
+export async function updateOptionPoints(
+  categoryKey: CategoryKey,
+  optionId: string,
+  newPoints: number,
+  updatedBy: string
+): Promise<{ success: boolean; option?: PointOption; oldPoints?: number }> {
+  if (!POINT_CONFIG[categoryKey]) return { success: false };
+  const opt = POINT_CONFIG[categoryKey].options.find((o) => o.id === optionId);
+  if (!opt) return { success: false };
+
+  const oldPoints = opt.points;
+  opt.points = newPoints;
+
+  await prisma.systemSetting.upsert({
+    where: { key: 'POINT_CONFIG' },
+    create: {
+      key: 'POINT_CONFIG',
+      value: POINT_CONFIG as any,
+      updatedBy,
+    },
+    update: {
+      value: POINT_CONFIG as any,
+      updatedBy,
+    },
+  });
+
+  return { success: true, option: opt, oldPoints };
+}
+
+export async function resetPointConfig(
+  categoryKey?: CategoryKey,
+  updatedBy?: string
+): Promise<void> {
+  if (categoryKey && DEFAULT_POINT_CONFIG[categoryKey]) {
+    POINT_CONFIG[categoryKey] = JSON.parse(JSON.stringify(DEFAULT_POINT_CONFIG[categoryKey]));
+  } else {
+    for (const key of Object.keys(DEFAULT_POINT_CONFIG)) {
+      POINT_CONFIG[key] = JSON.parse(JSON.stringify(DEFAULT_POINT_CONFIG[key]));
+    }
+  }
+
+  await prisma.systemSetting.upsert({
+    where: { key: 'POINT_CONFIG' },
+    create: {
+      key: 'POINT_CONFIG',
+      value: POINT_CONFIG as any,
+      updatedBy,
+    },
+    update: {
+      value: POINT_CONFIG as any,
+      updatedBy,
+    },
+  });
+}

@@ -8,6 +8,7 @@ import { LoggerService } from '../services/logger.service';
 import { CommandTrackerService } from '../services/command-tracker.service';
 import { MinesDropService } from '../services/mines-drop.service';
 import { BirthdayService } from '../services/birthday.service';
+import { PointConfigPanelService } from '../services/point-config-panel.service';
 
 export const name = Events.InteractionCreate;
 
@@ -151,6 +152,12 @@ export async function execute(interaction: Interaction) {
       }
       if (customId.startsWith('calc_cancel')) {
         return await PointWizardService.handleCancel(interaction);
+      }
+      if (customId === 'pcfg_close') {
+        return await PointConfigPanelService.handleClose(interaction);
+      }
+      if (customId.startsWith('pcfg_reset_')) {
+        return await PointConfigPanelService.handleReset(interaction);
       }
 
       if (customId === 'bday_modal_btn') {
@@ -981,6 +988,12 @@ export async function execute(interaction: Interaction) {
       if (customId.startsWith('calc_item_edit_menu_')) {
         return await PointWizardService.handleSelectItemToEdit(interaction);
       }
+      if (customId === 'pcfg_select_cat') {
+        return await PointConfigPanelService.handleSelectCategory(interaction);
+      }
+      if (customId.startsWith('pcfg_select_opt_')) {
+        return await PointConfigPanelService.handleSelectOption(interaction);
+      }
     } catch (err) {
       console.error('❌ Error handling Select Menu Interaction:', err);
       try {
@@ -1019,6 +1032,9 @@ export async function execute(interaction: Interaction) {
     }
     if (customId.startsWith('calc_qty_modal_') || customId.startsWith('calc_qty_modal:')) {
       return await PointWizardService.handleQuantityModalSubmit(interaction);
+    }
+    if (customId.startsWith('pcfg_modal:')) {
+      return await PointConfigPanelService.handleModalSubmit(interaction);
     }
 
     if (customId === 'bday_set_modal') {
