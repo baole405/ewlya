@@ -542,17 +542,16 @@ export class PointWizardService {
         prisma.submission.createMany({ data: subs as any }),
       ]);
 
-      for (const item of cartItems) {
-        if (item.points === 0) continue;
+      const validItems = cartItems.filter((i) => i.points !== 0);
+      if (validItems.length > 0) {
         await LoggerService.logPoints(interaction.client, {
           memberNickname: member.nickname,
           memberDiscordId: member.discordId || undefined,
-          missionText: item.mission,
-          points: item.points,
+          items: validItems,
           seasonName: targetSeason.name,
           adminUsername: interaction.user.username,
-          messageUrl
-        }).catch((err) => console.error('Failed to log point wizard item:', err));
+          messageUrl,
+        }).catch((err) => console.error('Failed to log point wizard items:', err));
       }
 
       await interaction.editReply({ content: `✅ Awarded **+${total} pts** to **${member.nickname}**.`, components: [] });
