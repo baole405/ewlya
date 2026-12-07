@@ -145,9 +145,14 @@ export class DiscordBotService implements OnModuleInit, OnModuleDestroy {
 
         const cmdData = command?.data || command?.default?.data;
         const cmdExecute = command?.execute || command?.default?.execute;
+        const cmdAutocomplete = command?.autocomplete || command?.default?.autocomplete;
 
         if (cmdData && cmdExecute) {
-          this.commands.set(cmdData.name, { data: cmdData, execute: cmdExecute });
+          this.commands.set(cmdData.name, {
+            data: cmdData,
+            execute: cmdExecute,
+            ...(cmdAutocomplete ? { autocomplete: cmdAutocomplete } : {}),
+          });
           this.logger.log(`✅ Loaded command: /${cmdData.name}`);
         } else {
           this.logger.warn(`[WARNING] The command at ${filePath} is missing a required "data" or "execute" property.`);
