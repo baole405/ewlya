@@ -6,9 +6,11 @@ import {
   buildImageHeader,
   calcTotalFromList,
   CartItem,
+  countProcessedImages,
   extractMessageMedia,
   extractMediaHeader,
   extractDetectedImages,
+  extractTotalImages,
   parseCartFromContent,
   serializeCart,
 } from './cart.utils';
@@ -248,6 +250,18 @@ describe('Point Awarding & Media Detection - Pure Utils', () => {
       expect(option).toBeDefined();
       expect(option?.points).toBe(5);
       expect(option?.label).toBe('Rep');
+    });
+
+    it('should not count the Quantity prompt line as a processed image', () => {
+      const promptContent = [
+        'Target: **bøngington**',
+        'Media: [🖼️ 1](https://cdn.example.com/1.png) • [🖼️ 2](https://cdn.example.com/2.png)',
+        '',
+        '**💎 Crests: 4+** (+8 pts each) — Quantity:',
+      ].join('\n');
+
+      expect(extractTotalImages(promptContent)).toBe(2);
+      expect(countProcessedImages(promptContent)).toBe(0);
     });
   });
 });

@@ -187,9 +187,9 @@ export function countProcessedImages(content: string): number {
   if (!content) return 0;
   const lines = content.split('\n');
   return lines.reduce((sum, line) => {
-    const m = line.trim().match(/^[•\-]\s*(?:\*\*)?(?:(\d+)x\s+)?/i);
-    if (!line.trim() || !line.includes('(+')) return sum;
-    const qty = m && m[1] ? parseInt(m[1], 10) : 1;
+    const m = line.trim().match(/^[•\-]\s*(?:\*\*)?(?:(\d+)x\s+)?(.*?)(?:\*\*)?\s*\(\+(\d+)\s*pts\)/i);
+    if (!m) return sum;
+    const qty = m[1] ? parseInt(m[1], 10) : 1;
     return sum + qty;
   }, 0);
 }
