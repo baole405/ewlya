@@ -119,7 +119,6 @@ export class LoggerService {
             }
 
             const updatedFields: { name: string; value: string; inline?: boolean }[] = [
-              { name: 'Member', value: options.memberNickname, inline: true },
               { name: 'Mission/Stage', value: combinedMissions, inline: true },
               { name: 'Points', value: combinedPointsFormatted, inline: true },
               { name: 'Message Link', value: `[🔗 Jump to Post](${options.messageUrl})`, inline: true },
@@ -153,7 +152,6 @@ export class LoggerService {
       const pointsFormatted = isNegative ? `${totalPoints}` : `+${totalPoints}`;
 
       const fields: { name: string; value: string; inline?: boolean }[] = [
-        { name: 'Member', value: options.memberNickname, inline: true },
         { name: 'Mission/Stage', value: missionDisplay, inline: true },
         { name: 'Points', value: pointsFormatted, inline: true },
       ];

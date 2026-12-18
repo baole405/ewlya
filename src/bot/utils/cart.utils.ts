@@ -161,7 +161,8 @@ export function parseCartFromContent(content: string): CartItem[] {
     const m = trimmed.match(/^[•\-]\s*(?:\*\*)?(?:(\d+)x\s+)?(.*?)(?:\*\*)?\s*\(\+(\d+)\s*pts\)/i);
     if (m) {
       const qty = m[1] ? parseInt(m[1], 10) : 1;
-      const mission = m[2].trim();
+      const rawMission = m[2].trim();
+      const mission = qty > 1 ? `${qty}x ${rawMission}` : rawMission;
       const points = parseInt(m[3], 10);
       items.push({ mission, points });
     }
